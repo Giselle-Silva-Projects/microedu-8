@@ -15,7 +15,7 @@ IFSP Guarulhos. Autora: Giselle Creuza Silva.
 | Bootloader (ROM) | pronto, testado em simulação e na placa |
 | Sistema com menu: soma e subtração | pronto, testado em simulação e na placa |
 | Assembler (`montador.py`) | pronto |
-| Teste na placa DE1-SoC | feito: boot, menu, soma, subtração, reset |
+| Teste na placa DE1-SoC | feito: boot, menu, soma, subtração, reset (ver `docs/testes.md`) |
 | Mudança ao vivo de uma linha de código | testada (menu F0 → C0) |
 | Programa de demonstração | calculadora (soma e subtração), funcionando |
 | Artigo e defesa | em andamento |
@@ -87,11 +87,30 @@ Principais:
 
 Os pinos dos displays HEX0 a HEX3 estão no arquivo `.qsf`.
 
+## Layout da placa FPGA
+
+Como o projeto usa os elementos da própria placa DE1-SoC (sem PCB própria,
+por orientação do professor), o layout é a alocação dos sinais do projeto nos
+pinos do FPGA Cyclone V 5CSEMA5F31C6, gerada no Pin Planner do Quartus.
+
+| Figura | O que mostra |
+|---|---|
+| ![Pin Planner: chip](docs/imagens/pin_planner_chip.png) | pinos do chip usados pelo projeto |
+| ![Pin Planner: tabela 1](docs/imagens/pin_planner_tabela_1.png) | sinais e seus pinos (parte 1) |
+| ![Pin Planner: tabela 2](docs/imagens/pin_planner_tabela_2.png) | sinais e seus pinos (parte 2) |
+| ![RTL Viewer](docs/imagens/rtl_viewer.png) | diagrama do circuito sintetizado |
+| ![Flow Summary](docs/imagens/flow_summary.png) | uso de recursos na compilação |
+
+A lista completa de pinos está em `hdl/pinos_de1soc.qsf`.
+
 ## Arquitetura
 
 CPU de 8 bits no estilo SAP-1 estendido, com **barramento único**, **contador de
 passos T** e **controle por microcódigo** (palavra de controle de 17 bits).
 Registradores: A (acumulador), B, PC, MAR, IR e registrador de saída.
+
+Cada instrução curta (`LDI`, `OUT`) leva 4 passos: T0 (PC → MAR), T1 (opcode →
+IR e PC avança), T2 (PC → MAR) e T3 (execução).
 
 ### Conjunto de instruções
 
@@ -129,6 +148,9 @@ O assembler também aceita as pseudo-instruções `CALL alvo` e `RET`
 | 98–F7 | RAM do sistema (a imagem é copiada para cá e roda daqui) |
 | F8–FF | RAM de variáveis |
 
+Decodificação de endereços: se o endereço é maior ou igual a `98` (hex), o
+acesso é à RAM; abaixo disso, é à ROM.
+
 ## Estrutura do repositório
 
 ```
@@ -137,27 +159,71 @@ hdl/pinos_de1soc.qsf     pinos da DE1-SoC para o Quartus
 software/montador.py     assembler (Python 3)
 software/rom.asm         bootloader + sistema com menu
 software/dobro.asm       exemplo simples
+docs/testes.md           registro dos testes (simulação e placa)
+docs/imagens/            prints do Quartus (Pin Planner, RTL Viewer, resumo)
 ```
 
 ## Como usar
 
 ### Na placa DE1-SoC (Quartus Prime Lite 20.1)
 
-1. Crie um projeto novo (**File → New Project Wizard**), com o dispositivo
-   `5CSEMA5F31C6` e o top-level `microedu8_top`. Adicione `hdl/microedu8_top.v`.
-2. Importe os pinos: **Assignments → Import Assignments** e escolha
-   `hdl/pinos_de1soc.qsf`.
-3. Compile (**Processing → Start Compilation**). Os avisos de temporização
-   (falta do arquivo `.sdc`) são esperados.
-4. Grave na placa: **Tools → Programmer**, escolha o hardware `DE-SoC [USB-1]`,
-   selecione `output_files/microedu8_top.sof` no chip `5CSEMA5` e clique em
-   **Start**.
-5. Ligue SW9 e SW8 (execução automática rápida) e dê reset (KEY1).
-6. Espere `b0` virar `F0` (o boot copia o sistema para a RAM).
-7. Ponha o número da opção nas chaves e aperte KEY2.
+**O que você precisa:** a placa DE1-SoC ligada na tomada e no computador pelo
+cabo USB, o Quartus Prime Lite 20.1 com suporte ao Cyclone V e o driver do
+USB-Blaster instalado. Coloque o projeto em uma pasta sem acentos nem
+espaços no caminho (por exemplo, `C:\microedu8`).
 
-O FPGA perde o projeto quando a placa perde energia, então é preciso gravar o
-`.sof` de novo a cada vez que ela é ligada.
+**1. Criar o projeto**
+
+1. Baixe o repositório (**Code → Download ZIP**) e extraia na pasta escolhida.
+2. No Quartus, vá em **File → New Project Wizard** e clique em **Next**.
+3. Em *Directory*, escolha a pasta `hdl` do repositório. Em *Name*, digite
+   `microedu8_top`. O nome do *top-level* deve ficar igual. **Next**.
+4. Em *Project Type*, deixe **Empty project**. **Next**.
+5. Em *Add Files*, clique em **...**, escolha `microedu8_top.v`, clique em
+   **Add** e depois em **Next**.
+6. Em *Family, Device & Board Settings*, escolha **Cyclone V**. No campo
+   *Name filter*, digite `5CSEMA5F31C6` e selecione esse dispositivo. **Next**.
+7. Nas telas seguintes (*EDA Tool Settings*), deixe tudo como está.
+   **Next** e depois **Finish**.
+
+**2. Importar os pinos**
+
+1. Vá em **Assignments → Import Assignments**.
+2. Em *File name*, clique em **...** e escolha `pinos_de1soc.qsf` (na pasta
+   `hdl`). Se o arquivo não aparecer, mude o tipo de arquivo para
+   **All Files**.
+3. Clique em **OK**.
+
+**3. Compilar**
+
+1. Clique no botão **Start Compilation** (triângulo azul da barra de cima)
+   ou vá em **Processing → Start Compilation**.
+2. Espere cerca de 2 minutos. No fim deve aparecer **0 errors**. Os avisos
+   de temporização (falta do arquivo `.sdc`) são esperados.
+
+**4. Gravar na placa**
+
+1. Vá em **Tools → Programmer**.
+2. Clique em **Hardware Setup...**, escolha **DE-SoC [USB-1]** em
+   *Currently selected hardware* e clique em **Close**.
+3. Clique em **Auto Detect**. Se pedir o dispositivo, escolha **5CSEMA5**.
+   Vão aparecer dois chips (SOCVHPS e 5CSEMA5F31).
+4. Clique com o botão direito no chip **5CSEMA5F31**, escolha
+   **Change File...** e selecione `output_files/microedu8_top.sof`.
+5. Marque a caixa **Program/Configure** desse chip e clique em **Start**.
+   O progresso deve chegar a **100% (Successful)**.
+
+**5. Usar**
+
+1. Ligue **SW9 e SW8** (execução automática rápida) e deixe as demais
+   chaves desligadas. Aperte **KEY1** (reset).
+2. Espere cerca de 11 segundos. Os displays mostram `b0` e depois `F0`.
+3. Ponha o número da opção nas chaves (`1` = soma, `2` = subtração) e aperte
+   **KEY2** (ENTER). O sistema pede o 1º número (`A1`) e o 2º (`A2`), e mostra
+   o resultado. **KEY2** volta ao menu.
+
+O FPGA perde o projeto quando a placa perde energia. Depois de desligar a
+placa, é preciso gravar o `.sof` de novo.
 
 Uso de recursos na compilação: cerca de 755 ALMs (2%), 1187 registradores e
 53 pinos.
@@ -180,17 +246,36 @@ python montador.py rom.asm
 O assembler imprime a listagem (endereço, bytes, fonte) e as linhas de Verilog
 para colar na função `programa` de `microedu8_top.v`.
 
+## Testes
+
+O registro completo dos testes, em simulação e na placa, está em
+[`docs/testes.md`](docs/testes.md).
+
 ## Decisões de projeto
 
-- **Sem placa de circuito impresso (PCB) própria.** Por orientação do professor,
-  o projeto usa os elementos da própria placa FPGA, e o esquemático é feito com
-  eles (seção "Esquemático").
+- **Sem placa de circuito impresso (PCB) própria.** Por orientação do professor
+  (mensagens de 26/11 e 30/11), o projeto usa os elementos da própria placa FPGA.
+  O esquemático e o layout são o diagrama de blocos e a alocação de pinos
+  (seções "Esquemático" e "Layout da placa FPGA").
 - **Menu em vez de monitor de memória.** O sistema é um menu com a calculadora
   e uma rotina de leitura que faz o papel de chamada de sistema.
 - **Saída nos displays de 7 segmentos**, sem terminal serial.
 
+Esses ajustes em relação à proposta são justificados no artigo, conforme
+orientação do professor.
+
+## Referências e apoios
+
+- MALVINO, A. P.; BROWN, J. A. *Digital Computer Electronics*. 3. ed.
+  McGraw-Hill, 1993. Cap. 10 (SAP-1).
+- ARAUJO, B. *Projetando e Montando um Computador 8-Bits #1 – Arquitetura
+  SAP-1*. Canal debxp, 2020.
+- Terasic. *DE1-SoC User Manual* (pinos e periféricos da placa).
+- Apoio de um assistente de IA (Claude, da Anthropic) no desenvolvimento, nos
+  testes e na documentação do projeto.
+
 ## Próximos passos
 
 - Artigo (resumo expandido) e preparação da defesa.
-- Ensaio da demonstração na Mostra Garagem.
+- Ensaio da demonstração na Mostra Garagem (17/12).
 - Se sobrar tempo: um programa extra de demonstração.
