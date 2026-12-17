@@ -159,6 +159,8 @@ hdl/pinos_de1soc.qsf     pinos da DE1-SoC para o Quartus
 software/montador.py     assembler (Python 3)
 software/rom.asm         bootloader + sistema com menu
 software/dobro.asm       exemplo simples
+src/pisca.asm            exemplo em assembly (pisca)
+simulacoes/              arquivos e prints das simulações
 docs/testes.md           registro dos testes (simulação e placa)
 docs/imagens/            prints do Quartus (Pin Planner, RTL Viewer, resumo)
 ```
@@ -254,23 +256,26 @@ O registro completo dos testes, em simulação e na placa, está em
 ## Decisões de projeto
 
 - **Sem placa de circuito impresso (PCB) própria.** Por orientação do professor
-  (mensagens de 26/11 e 30/11), o projeto usa os elementos da própria placa FPGA.
-  O esquemático e o layout são o diagrama de blocos e a alocação de pinos
-  (seções "Esquemático" e "Layout da placa FPGA").
+  Robson Ferreira Lopes (mensagem de 26/11), o projeto usa os elementos da própria
+  placa FPGA, e o layout da placa FPGA substitui a PCB. Em 30/11, o professor
+  orientou registrar os ajustes no documento final. O esquemático e o layout são o
+  diagrama de blocos e a alocação de pinos (seções "Esquemático" e "Layout da
+  placa FPGA").
 - **Menu em vez de monitor de memória.** O sistema é um menu com a calculadora
-  e uma rotina de leitura que faz o papel de chamada de sistema.
+  e uma rotina de leitura que faz o papel de chamada de sistema. A imagem do
+  sistema tem limite de 96 bytes.
 - **Saída nos displays de 7 segmentos**, sem terminal serial.
 
-Esses ajustes em relação à proposta são justificados no artigo, conforme
-orientação do professor.
+Esses ajustes em relação à proposta são justificados no artigo.
 
 ## Referências e apoios
 
 - MALVINO, A. P.; BROWN, J. A. *Digital Computer Electronics*. 3. ed.
   McGraw-Hill, 1993. Cap. 10 (SAP-1).
-- ARAUJO, B. *Projetando e Montando um Computador 8-Bits #1 – Arquitetura
-  SAP-1*. Canal debxp, 2020.
-- Terasic. *DE1-SoC User Manual* (pinos e periféricos da placa).
+- ARAUJO, Blau. *Projetando e Montando um Computador 8-Bits #1 – Arquitetura
+  SAP-1*. YouTube: canal debxp, 11 jul. 2020.
+  Disponível em: https://www.youtube.com/live/oUwW053TSwg.
+- TERASIC. *DE1-SoC User Manual* (pinos e periféricos da placa).
 - Apoio de um assistente de IA (Claude, da Anthropic) no desenvolvimento, nos
   testes e na documentação do projeto.
 
